@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Intervenciones — Farmacia Hematología</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --surface: #fffdf8;
+    --border: #d8d0c0;
+    --accent: #2c5f6e;
+    --accent-light: #e8f2f5;
+    --accent2: #b85c38;
+    --text: #1a1a1a;
+    --muted: #6b6458;
+    --shadow: 0 2px 12px rgba(44,95,110,0.08);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 0 0 80px; }
+
+  /* Header */
+  header { background: var(--accent); color: #fff; padding: 28px 24px 24px; position: relative; overflow: hidden; }
+  header::after { content:''; position:absolute; right:-40px; bottom:-60px; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,0.05); }
+  header .label { font-size:11px; letter-spacing:2.5px; text-transform:uppercase; opacity:0.65; margin-bottom:6px; }
+  header h1 { font-family:'DM Serif Display',serif; font-size:clamp(22px,5vw,32px); line-height:1.15; margin-bottom:10px; }
+  header h1 em { font-style:italic; color:#a8d8e8; }
+  .header-meta { display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+  .header-meta input { background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); border-radius:8px; color:#fff; font-family:'DM Sans',sans-serif; font-size:13px; padding:7px 12px; min-width:150px; }
+  .header-meta input::placeholder { color:rgba(255,255,255,0.5); }
+  .header-meta input:focus { outline:none; background:rgba(255,255,255,0.2); }
+  .date-range-wrap { display:flex; flex-direction:column; gap:4px; }
+  .date-range-label { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; opacity:0.6; }
+  .date-range-inputs { display:flex; align-items:center; gap:6px; }
+  .date-range-inputs input[type="date"] { background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); border-radius:8px; color:#fff; font-family:'DM Sans',sans-serif; font-size:13px; padding:7px 10px; width:140px; color-scheme:dark; }
+  .date-range-inputs input[type="date"]:focus { outline:none; background:rgba(255,255,255,0.2); }
+  .date-range-sep { color:rgba(255,255,255,0.5); font-size:14px; }
+
+  /* Main */
+  main { max-width:720px; margin:0 auto; padding:28px 16px 0; }
+
+  /* Section title */
+  .section-title { font-size:10.5px; letter-spacing:2.8px; text-transform:uppercase; color:var(--accent); font-weight:600; margin:32px 0 14px; display:flex; align-items:center; gap:10px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* Card */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 20px; margin-bottom:12px; box-shadow:var(--shadow); transition:box-shadow 0.2s; }
+  .card:focus-within { box-shadow:0 4px 20px rgba(44,95,110,0.14); border-color:var(--accent); }
+  .card-header { display:flex; align-items:flex-start; gap:14px; }
+  .card-icon { width:38px; height:38px; border-radius:10px; background:var(--accent-light); color:var(--accent); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; margin-top:2px; }
+  .card-info { flex:1; }
+  .card-name { font-size:15px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .card-desc { font-size:12px; color:var(--muted); line-height:1.4; }
+
+  /* Counter */
+  .counter-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:flex-end; }
+  .counter-group { display:flex; flex-direction:column; gap:4px; min-width:100px; }
+  .counter-label { font-size:11px; color:var(--muted); font-weight:500; letter-spacing:0.5px; }
+  .counter-control { display:flex; align-items:center; border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--bg); }
+  .counter-control button { background:none; border:none; width:34px; height:36px; font-size:18px; cursor:pointer; color:var(--accent); font-weight:600; transition:background 0.15s; flex-shrink:0; line-height:1; }
+  .counter-control button:hover { background:var(--accent-light); }
+  .counter-control button:active { background:#c8dfe8; }
+  .counter-control input[type="number"] { border:none; background:none; width:44px; text-align:center; font-size:16px; font-weight:600; font-family:'DM Sans',sans-serif; color:var(--text); -moz-appearance:textfield; }
+  .counter-control input[type="number"]::-webkit-outer-spin-button,
+  .counter-control input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; }
+  .counter-control input[type="number"]:focus { outline:none; }
+
+  /* Obs table */
+  .obs-wrapper { margin-top:14px; border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .obs-table { width:100%; border-collapse:collapse; }
+  .obs-table thead tr { background:var(--accent-light); }
+  .obs-table th { padding:7px 10px; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--accent); font-weight:600; text-align:left; border-bottom:1px solid var(--border); }
+  .obs-table th.th-nhc { width:120px; }
+  .obs-table th.th-del { width:32px; }
+  .obs-table td { padding:0; border-bottom:1px solid var(--border); vertical-align:middle; }
+  .obs-table tr:last-child td { border-bottom:none; }
+  .obs-table td input[type="text"] { width:100%; border:none; background:transparent; font-family:'DM Sans',sans-serif; font-size:13px; color:var(--text); padding:9px 10px; height:38px; }
+  .obs-table td textarea { width:100%; border:none; background:transparent; font-family:'DM Sans',sans-serif; font-size:13px; color:var(--text); padding:9px 10px; resize:none; min-height:38px; line-height:1.5; overflow:hidden; display:block; }
+  .obs-table td input[type="text"]:focus,
+  .obs-table td textarea:focus { outline:none; background:#f0f8fb; }
+  .obs-table td input::placeholder,
+  .obs-table td textarea::placeholder { color:#c0b8ae; }
+  .obs-table .add-row-cell { background:var(--bg); }
+  .add-row-btn { width:100%; border:none; background:none; color:var(--accent); font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600; padding:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; transition:background 0.15s; }
+  .add-row-btn:hover { background:var(--accent-light); }
+  .del-btn { width:32px; height:38px; border:none; background:none; color:#ccc; font-size:17px; cursor:pointer; padding:0; transition:color 0.15s; display:flex; align-items:center; justify-content:center; margin:0 auto; }
+  .del-btn:hover { color:var(--accent2); }
+
+  /* Sub options (NE) */
+  .sub-options { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+
+  /* Summary bar */
+  .summary-bar { background:var(--accent); color:#fff; border-radius:14px; padding:16px 20px; display:flex; gap:24px; flex-wrap:wrap; align-items:center; margin-top:32px; margin-bottom:28px; }
+  .summary-item { display:flex; flex-direction:column; align-items:center; }
+  .summary-num { font-family:'DM Serif Display',serif; font-size:28px; line-height:1; }
+  .summary-lbl { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; opacity:0.7; margin-top:2px; }
+  .summary-divider { width:1px; height:40px; background:rgba(255,255,255,0.2); }
+
+  /* Buttons */
+  .action-row { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .btn { flex:1; min-width:160px; display:flex; align-items:center; justify-content:center; gap:8px; padding:14px 20px; border-radius:12px; border:none; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:transform 0.12s, box-shadow 0.12s; }
+  .btn:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(0,0,0,0.12); }
+  .btn:active { transform:translateY(0); }
+  .btn-excel { background:#1d6f42; color:#fff; }
+  .btn-pdf { background:var(--accent2); color:#fff; }
+  .btn-reset { background:var(--surface); color:var(--muted); border:1px solid var(--border); flex:none; }
+  .btn-save { background:#5c3d8f; color:#fff; }
+
+  /* ── Longitudinal panel ── */
+  .longit-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 28px;
+    box-shadow: var(--shadow);
+  }
+  .longit-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .longit-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .longit-title span { color: var(--accent); font-style: italic; }
+  .longit-empty {
+    text-align: center;
+    padding: 28px 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .longit-empty .empty-icon { font-size: 32px; margin-bottom: 8px; }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .history-item .hi-date { font-weight: 600; color: var(--accent); min-width: 90px; }
+  .history-item .hi-total { background: var(--accent); color: #fff; border-radius: 12px; padding: 2px 9px; font-size: 11px; font-weight: 700; }
+  .history-item .hi-del { margin-left: auto; background: none; border: none; color: #ccc; cursor: pointer; font-size: 15px; padding: 0 4px; }
+  .history-item .hi-del:hover { color: var(--accent2); }
+  .chart-wrap { position: relative; margin-top: 18px; height: 260px; }
+  .longit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm { padding: 7px 14px; border-radius: 8px; border: none; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: opacity 0.15s; }
+  .btn-sm:hover { opacity: 0.85; }
+  .btn-sm-danger { background: #fff0ee; color: var(--accent2); border: 1px solid #f5c5bb; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Toast */
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:#1a1a1a; color:#fff; padding:12px 22px; border-radius:10px; font-size:13px; font-weight:500; box-shadow:0 8px 24px rgba(0,0,0,0.2); transition:transform 0.3s ease; z-index:1000; white-space:nowrap; }
+  #toast.show { transform:translateX(-50%) translateY(0); }
+
+  footer { text-align:center; margin-top:40px; font-size:11px; color:#bbb5a8; padding-bottom:16px; }
+
+  @media (max-width:480px) {
+    header { padding:22px 16px 20px; }
+    .summary-divider { display:none; }
+    .summary-bar { gap:16px; }
+    .btn { min-width:140px; font-size:13px; }
+    .obs-table th.th-nhc { width:80px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="label">Servicio de Farmacia · Hematología</div>
+  <h1>Registro de <em>Intervenciones</em><br>Farmacéuticas</h1>
+  <div class="header-meta">
+    <input type="text" id="farmaceutico" placeholder="Nombre del farmacéutico">
+    <div class="date-range-wrap">
+      <span class="date-range-label">Período</span>
+      <div class="date-range-inputs">
+        <input type="date" id="periodo-desde" title="Fecha inicio">
+        <span class="date-range-sep">→</span>
+        <input type="date" id="periodo-hasta" title="Fecha fin">
+      </div>
+    </div>
+    <input type="text" id="unidad" placeholder="Unidad / Servicio">
+  </div>
+</header>
+
+<main>
+
+  <div class="section-title">Preparados estériles</div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">🧫</div>
+      <div class="card-info">
+        <div class="card-name">Linfodeplecciones validadas</div>
+        <div class="card-desc">Validación de esquemas de linfodepleción previos a terapia celular</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº intervenciones</span>
+        <div class="counter-control">
+          <button onclick="decrement('linfo')">−</button>
+          <input type="number" id="linfo" value="0" min="0">
+          <button onclick="increment('linfo')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-linfo">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('linfo')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">💊</div>
+      <div class="card-info">
+        <div class="card-name">Acondicionamientos validados</div>
+        <div class="card-desc">Revisión y validación de esquemas de acondicionamiento pretrasplante</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº intervenciones</span>
+        <div class="counter-control">
+          <button onclick="decrement('acond')">−</button>
+          <input type="number" id="acond" value="0" min="0">
+          <button onclick="increment('acond')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-acond">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('acond')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-title">Farmacocinética y Nutrición</div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">📈</div>
+      <div class="card-info">
+        <div class="card-name">Informes farmacocinéticos</div>
+        <div class="card-desc">Monitorización de fármacos y ajuste posológico individualizado</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº informes</span>
+        <div class="counter-control">
+          <button onclick="decrement('fk')">−</button>
+          <input type="number" id="fk" value="0" min="0">
+          <button onclick="increment('fk')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-fk">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('fk')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">🩺</div>
+      <div class="card-info">
+        <div class="card-name">Nutrición Parenteral Total (NPT)</div>
+        <div class="card-desc">Elaboración, validación y seguimiento de bolsas NPT</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº bolsas / validaciones</span>
+        <div class="counter-control">
+          <button onclick="decrement('npt')">−</button>
+          <input type="number" id="npt" value="0" min="0">
+          <button onclick="increment('npt')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-npt">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('npt')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">🥤</div>
+      <div class="card-info">
+        <div class="card-name">Nutrición Enteral (NE)</div>
+        <div class="card-desc">Prescripción y validación de soporte nutricional enteral</div>
+      </div>
+    </div>
+    <div class="sub-options">
+      <div class="counter-group">
+        <span class="counter-label">Prescritas</span>
+        <div class="counter-control">
+          <button onclick="decrement('ne-pres')">−</button>
+          <input type="number" id="ne-pres" value="0" min="0">
+          <button onclick="increment('ne-pres')">+</button>
+        </div>
+      </div>
+      <div class="counter-group">
+        <span class="counter-label">Validadas</span>
+        <div class="counter-control">
+          <button onclick="decrement('ne-val')">−</button>
+          <input type="number" id="ne-val" value="0" min="0">
+          <button onclick="increment('ne-val')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-ne">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('ne')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-title">Actividad clínica y formación</div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">🔍</div>
+      <div class="card-info">
+        <div class="card-name">Consultas de información de medicamentos</div>
+        <div class="card-desc">Resolución de consultas a profesionales sanitarios y pacientes</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº consultas</span>
+        <div class="counter-control">
+          <button onclick="decrement('cim')">−</button>
+          <input type="number" id="cim" value="0" min="0">
+          <button onclick="increment('cim')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-cim">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('cim')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">🟡</div>
+      <div class="card-info">
+        <div class="card-name">Tarjetas amarillas</div>
+        <div class="card-desc">Notificaciones de sospechas de reacciones adversas a medicamentos (RAM)</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº notificaciones</span>
+        <div class="counter-control">
+          <button onclick="decrement('ta')">−</button>
+          <input type="number" id="ta" value="0" min="0">
+          <button onclick="increment('ta')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-ta">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('ta')">＋ Añadir paciente</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">📚</div>
+      <div class="card-info">
+        <div class="card-name">Sesiones bibliográficas impartidas</div>
+        <div class="card-desc">Journal club, sesiones formativas y presentaciones al equipo</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº sesiones</span>
+        <div class="counter-control">
+          <button onclick="decrement('ses')">−</button>
+          <input type="number" id="ses" value="0" min="0">
+          <button onclick="increment('ses')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-ses">
+        <thead><tr><th class="th-nhc">NHC / Ref.</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('ses')">＋ Añadir entrada</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon">📋</div>
+      <div class="card-info">
+        <div class="card-name">Otras intervenciones</div>
+        <div class="card-desc">Cualquier otra intervención farmacéutica no recogida en las categorías anteriores</div>
+      </div>
+    </div>
+    <div class="counter-row">
+      <div class="counter-group">
+        <span class="counter-label">Nº intervenciones</span>
+        <div class="counter-control">
+          <button onclick="decrement('otras')">−</button>
+          <input type="number" id="otras" value="0" min="0">
+          <button onclick="increment('otras')">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="obs-wrapper">
+      <table class="obs-table" id="tbl-otras">
+        <thead><tr><th class="th-nhc">NHC</th><th>Observaciones</th><th class="th-del"></th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><td colspan="3" class="add-row-cell"><button class="add-row-btn" onclick="addRow('otras')">＋ Añadir entrada</button></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-bar">
+    <div class="summary-item">
+      <span class="summary-num" id="total-sum">0</span>
+      <span class="summary-lbl">Total intervenciones</span>
+    </div>
+    <div class="summary-divider"></div>
+    <div class="summary-item">
+      <span class="summary-num" id="cats-sum">0</span>
+      <span class="summary-lbl">Categorías activas</span>
+    </div>
+    <div class="summary-divider"></div>
+    <div style="flex:1; font-size:12px; opacity:0.75; line-height:1.5;">
+      Actualizado en tiempo real ·<br>Exportar para archivar el registro
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn-excel" onclick="exportExcel()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      Generar informe Excel
+    </button>
+    <button class="btn btn-pdf" onclick="exportPDF()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      Generar informe PDF
+    </button>
+  </div>
+  <div class="action-row">
+    <button class="btn btn-save" onclick="saveSnapshot()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Guardar este registro
+    </button>
+    <button class="btn btn-reset" onclick="resetForm()">↺ Reiniciar registro</button>
+  </div>
+
+  <!-- ── Seguimiento longitudinal ── -->
+  <div class="longit-panel" id="longit-panel">
+    <div class="longit-header">
+      <div class="longit-title">Seguimiento <span>longitudinal</span></div>
+      <div class="longit-actions">
+        <button class="btn-sm btn-sm-danger" onclick="clearHistory()">🗑 Borrar historial</button>
+      </div>
+    </div>
+    <div id="longit-content">
+      <div class="longit-empty">
+        <div class="empty-icon">📊</div>
+        <div>Guarda al menos dos registros para ver la evolución temporal</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Registro de Intervenciones Farmacéuticas · Hematología</footer>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  // ── Auto-resize textareas ──
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.max(38, el.scrollHeight) + 'px';
+  }
+
+  // ── Add row ──
+  function addRow(id) {
+    const tbody = document.querySelector('#tbl-' + id + ' tbody');
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input type="text" placeholder="NHC"></td>' +
+      '<td><textarea placeholder="Observaciones…" rows="1" oninput="autoResize(this)"></textarea></td>' +
+      '<td><button class="del-btn" onclick="this.closest(\'tr\').remove()" title="Eliminar">×</button></td>';
+    tbody.appendChild(tr);
+    tr.querySelector('input').focus();
+  }
+
+  // ── Counters ──
+  const counterIds = ['linfo','acond','fk','npt','ne-pres','ne-val','cim','ta','ses','otras'];
+
+  function increment(id) {
+    const el = document.getElementById(id);
+    el.value = parseInt(el.value || 0) + 1;
+    updateSummary();
+  }
+  function decrement(id) {
+    const el = document.getElementById(id);
+    const val = parseInt(el.value || 0);
+    if (val > 0) el.value = val - 1;
+    updateSummary();
+  }
+  function updateSummary() {
+    let total = 0, cats = 0;
+    counterIds.forEach(function(id) {
+      const v = parseInt(document.getElementById(id).value) || 0;
+      total += v;
+      if (v > 0) cats++;
+    });
+    document.getElementById('total-sum').textContent = total;
+    document.getElementById('cats-sum').textContent = cats;
+  }
+  counterIds.forEach(function(id) {
+    document.getElementById(id).addEventListener('input', updateSummary);
+  });
+
+  // ── Collect table rows ──
+  function getTableRows(id) {
+    const rows = [];
+    document.querySelectorAll('#tbl-' + id + ' tbody tr').forEach(function(tr) {
+      const nhcEl = tr.querySelector('input[type="text"]');
+      const obsEl = tr.querySelector('textarea');
+      const nhc = nhcEl ? nhcEl.value.trim() : '';
+      const obs = obsEl ? obsEl.value.trim() : '';
+      if (nhc || obs) rows.push({ nhc: nhc, obs: obs });
+    });
+    return rows;
+  }
+
+  // ── Gather all data ──
+  function getData() {
+    return {
+      farmaceutico: document.getElementById('farmaceutico').value || '—',
+      periodo: (function(){
+        var desde = document.getElementById('periodo-desde').value;
+        var hasta = document.getElementById('periodo-hasta').value;
+        var fmt = function(s){ if(!s) return ''; var p=s.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+        if(desde && hasta) return fmt(desde) + ' — ' + fmt(hasta);
+        if(desde) return 'Desde ' + fmt(desde);
+        if(hasta) return 'Hasta ' + fmt(hasta);
+        return '—';
+      })(),
+      unidad: document.getElementById('unidad').value || '—',
+      fecha: new Date().toLocaleDateString('es-ES'),
+      items: [
+        { nombre: 'Linfodeplecciones validadas',              tbl: 'linfo',  cantidad: parseInt(document.getElementById('linfo').value)||0,    rows: getTableRows('linfo') },
+        { nombre: 'Acondicionamientos validados',             tbl: 'acond',  cantidad: parseInt(document.getElementById('acond').value)||0,    rows: getTableRows('acond') },
+        { nombre: 'Informes farmacocinéticos',                tbl: 'fk',     cantidad: parseInt(document.getElementById('fk').value)||0,       rows: getTableRows('fk') },
+        { nombre: 'NPT (Nutrición Parenteral Total)',          tbl: 'npt',    cantidad: parseInt(document.getElementById('npt').value)||0,      rows: getTableRows('npt') },
+        { nombre: 'NE — Prescritas',                          tbl: null,     cantidad: parseInt(document.getElementById('ne-pres').value)||0,  rows: [] },
+        { nombre: 'NE — Validadas',                           tbl: 'ne',     cantidad: parseInt(document.getElementById('ne-val').value)||0,   rows: getTableRows('ne') },
+        { nombre: 'Consultas de información de medicamentos', tbl: 'cim',    cantidad: parseInt(document.getElementById('cim').value)||0,      rows: getTableRows('cim') },
+        { nombre: 'Tarjetas amarillas (RAM)',                  tbl: 'ta',     cantidad: parseInt(document.getElementById('ta').value)||0,       rows: getTableRows('ta') },
+        { nombre: 'Sesiones bibliográficas impartidas',       tbl: 'ses',    cantidad: parseInt(document.getElementById('ses').value)||0,      rows: getTableRows('ses') },
+        { nombre: 'Otras intervenciones',                     tbl: 'otras',  cantidad: parseInt(document.getElementById('otras').value)||0,    rows: getTableRows('otras') },
+      ]
+    };
+  }
+
+  // ── Export Excel ──
+  function exportExcel() {
+    var d = getData();
+    var wb = XLSX.utils.book_new();
+
+    var rows = [];
+    // Column headers: Farmacéutico | Período | Fecha | Categoría | Nº | NHC | Observaciones
+    rows.push(['CATEGORÍA DE INTERVENCIÓN', 'Nº INTERVENCIONES', 'NHC', 'OBSERVACIONES', 'FARMACÉUTICO/A', 'PERÍODO', 'FECHA']);
+
+    var total = 0;
+    d.items.forEach(function(item) {
+      total += item.cantidad;
+      var firstRow = item.rows && item.rows.length > 0 ? item.rows[0] : null;
+      rows.push([
+        item.nombre,
+        item.cantidad,
+        firstRow ? (firstRow.nhc || '') : '',
+        firstRow ? (firstRow.obs || '') : '',
+        d.farmaceutico,
+        d.periodo,
+        d.fecha
+      ]);
+      if (item.rows && item.rows.length > 1) {
+        for (var i = 1; i < item.rows.length; i++) {
+          rows.push(['', '', item.rows[i].nhc || '', item.rows[i].obs || '', d.farmaceutico, d.periodo, d.fecha]);
+        }
+      }
+    });
+
+    rows.push(['', '', '', '', '', '', '']);
+    rows.push(['TOTAL INTERVENCIONES', total, '', '', '', '', '']);
+
+    var ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{wch:44}, {wch:18}, {wch:18}, {wch:60}, {wch:24}, {wch:12}, {wch:13}];
+    ws['!merges'] = [];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Registro');
+
+    var filename = 'Intervenciones_Farmacia_' + (d.periodo !== '—' ? d.periodo : d.fecha.replace(/\//g,'-')) + '.xlsx';
+    XLSX.writeFile(wb, filename);
+    showToast('✓ Excel generado correctamente');
+  }
+
+  // ── Export PDF ──
+
+  function exportPDF() {
+    var d = getData();
+    var total = 0;
+    d.items.forEach(function(i){ total += i.cantidad; });
+
+    var contentHTML = '';
+    d.items.forEach(function(item) {
+      if (item.cantidad === 0 && (!item.rows || item.rows.length === 0)) return;
+      var rowsHTML = '';
+      if (item.rows && item.rows.length > 0) {
+        rowsHTML = '<table class="detail-tbl"><thead><tr><th style="width:130px">NHC</th><th>Observaciones</th></tr></thead><tbody>';
+        item.rows.forEach(function(r) {
+          rowsHTML += '<tr><td class="nhc-cell">' + (r.nhc || '—') + '</td><td>' + (r.obs || '—') + '</td></tr>';
+        });
+        rowsHTML += '</tbody></table>';
+      }
+      contentHTML +=
+        '<div class="cat-block">' +
+          '<div class="cat-header">' +
+            '<span class="cat-name">' + item.nombre + '</span>' +
+            '<span class="cat-num">' + item.cantidad + '</span>' +
+          '</div>' +
+          (rowsHTML || '<p class="no-rows">Sin observaciones registradas</p>') +
+        '</div>';
+    });
+
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'
+      + '<title>Registro de Intervenciones Farmacéuticas</title>'
+      + '<style>'
+      + '@import url(\'https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap\');'
+      + 'html,body{margin:0;padding:0;background:#fff;font-family:\'DM Sans\',sans-serif;font-size:12.5px;color:#1a1a1a;}'
+      + 'body{padding:0;}'
+      + '.page{min-height:100vh;display:flex;flex-direction:column;padding:36px 44px 120px;}'
+      + '.doc-header{border-bottom:3px solid #2c5f6e;padding-bottom:16px;margin-bottom:8px;}'
+      + '.services{font-size:10px;letter-spacing:2.2px;text-transform:uppercase;color:#2c5f6e;font-weight:600;margin-bottom:8px;}'
+      + '.doc-title{font-family:\'DM Serif Display\',serif;font-size:26px;color:#1a1a1a;margin:0 0 14px;line-height:1.15;}'
+      + '.doc-title span{color:#2c5f6e;}'
+      + '.doc-meta{display:flex;gap:0;border:1px solid #d8d0c0;border-radius:8px;overflow:hidden;margin-top:4px;}'
+      + '.doc-meta-item{flex:1;padding:9px 14px;border-right:1px solid #d8d0c0;}'
+      + '.doc-meta-item:last-child{border-right:none;}'
+      + '.doc-meta-item .lbl{font-size:9.5px;letter-spacing:1.5px;text-transform:uppercase;color:#6b6458;margin-bottom:3px;}'
+      + '.doc-meta-item .val{font-weight:600;font-size:13px;color:#1a1a1a;}'
+      + '.content{flex:1;margin-top:22px;}'
+      + '.cat-block{margin-bottom:18px;border:1px solid #e0d8cc;border-radius:8px;overflow:hidden;}'
+      + '.cat-header{display:flex;justify-content:space-between;align-items:center;background:#f4f1eb;padding:9px 14px;border-bottom:1px solid #e0d8cc;}'
+      + '.cat-name{font-weight:600;font-size:13px;color:#1a1a1a;}'
+      + '.cat-num{background:#2c5f6e;color:#fff;border-radius:20px;font-size:11px;font-weight:700;padding:2px 10px;min-width:28px;text-align:center;}'
+      + '.detail-tbl{width:100%;border-collapse:collapse;}'
+      + '.detail-tbl th{background:#2c5f6e;color:#fff;padding:7px 12px;text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;}'
+      + '.detail-tbl td{padding:7px 12px;border-bottom:1px solid #eee;vertical-align:top;font-size:12px;}'
+      + '.detail-tbl tr:last-child td{border-bottom:none;}'
+      + '.detail-tbl tr:nth-child(even) td{background:#faf8f4;}'
+      + 'td.nhc-cell{font-weight:600;color:#2c5f6e;white-space:nowrap;width:130px;}'
+      + '.no-rows{margin:0;padding:9px 14px;font-size:11.5px;color:#aaa;font-style:italic;}'
+      + '.total-bar{background:#2c5f6e;color:#fff;border-radius:8px;padding:11px 18px;display:flex;justify-content:space-between;align-items:center;margin-top:22px;}'
+      + '.total-bar .tl{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;opacity:0.8;}'
+      + '.total-bar .tn{font-family:\'DM Serif Display\',serif;font-size:28px;line-height:1;}'
+      + '.doc-footer{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #2c5f6e;padding:10px 44px;display:flex;align-items:center;justify-content:space-between;}'
+      + '.doc-footer img{height:42px;object-fit:contain;}'
+      + '.doc-footer .foot-text{font-size:10px;color:#aaa;text-align:right;line-height:1.5;}'
+      + '@media print{.doc-footer{position:fixed;bottom:0;}body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}'
+      + '</style></head><body>'
+      + '<div class="page">'
+      + '<div class="doc-header">'
+      + '<div class="services">Servicio de Farmacia &nbsp;·&nbsp; Servicio de Hematología</div>'
+      + '<div class="doc-title">Registro de <span>Intervenciones</span><br>Farmacéuticas</div>'
+      + '<div class="doc-meta">'
+      + '<div class="doc-meta-item"><div class="lbl">Farmacéutico/a</div><div class="val">' + d.farmaceutico + '</div></div>'
+      + '<div class="doc-meta-item"><div class="lbl">Período</div><div class="val">' + d.periodo + '</div></div>'
+      + '<div class="doc-meta-item"><div class="lbl">Fecha del registro</div><div class="val">' + d.fecha + '</div></div>'
+      + '</div></div>'
+      + '<div class="content">'
+      + contentHTML
+      + '<div class="total-bar"><span class="tl">Total intervenciones registradas</span><span class="tn">' + total + '</span></div>'
+      + '</div></div>'
+      + '<div class="doc-footer">'
+      + '<div class="foot-text" style="text-align:center;width:100%"><span style="font-size:13px;font-weight:700;color:#1a3a5c;letter-spacing:0.5px;">Hospital Universitario de Salamanca</span><br>Complejo Asistencial Universitario de Salamanca &nbsp;·&nbsp; Servicio de Farmacia &nbsp;·&nbsp; Servicio de Hematología</div>'
+      + '</div>'
+      + '<script>window.onload=function(){window.print();};<\/script>'
+      + '</body></html>';
+
+    var blob = new Blob([html], {type:'text/html'});
+    var url = URL.createObjectURL(blob);
+    var win = window.open(url, '_blank');
+    if (!win) {
+      showToast('⚠ Activa las ventanas emergentes para el PDF');
+    } else {
+      showToast('✓ PDF listo — Imprimir → Guardar como PDF');
+    }
+  }
+
+  // ── Reset ──
+  function resetForm() {
+    if (!confirm('¿Reiniciar todos los datos del registro?')) return;
+    counterIds.forEach(function(id){ document.getElementById(id).value = 0; });
+    ['linfo','acond','fk','npt','ne','cim','ta','ses','otras'].forEach(function(id){
+      const tbody = document.querySelector('#tbl-' + id + ' tbody');
+      if (tbody) tbody.innerHTML = '';
+    });
+    ['farmaceutico','unidad'].forEach(function(id){ document.getElementById(id).value = ''; });
+    document.getElementById('periodo-desde').value = '';
+    document.getElementById('periodo-hasta').value = '';
+    updateSummary();
+    showToast('↺ Registro reiniciado');
+  }
+
+  // ── Toast ──
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 3000);
+  }
+
+  // ── Longitudinal tracking ──
+  var STORAGE_KEY = 'farmacia_hematologia_history';
+  var chartInstance = null;
+
+  var CHART_COLORS = [
+    '#2c5f6e','#b85c38','#5c3d8f','#1d6f42','#c0862a',
+    '#3a7abf','#a63060','#4d7c4d','#7a5c3a','#5a5a8f'
+  ];
+
+  function getHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    } catch(e) { return []; }
+  }
+
+  function saveHistory(hist) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+  }
+
+  function saveSnapshot() {
+    var d = getData();
+    var total = 0;
+    d.items.forEach(function(i){ total += i.cantidad; });
+    if (total === 0) { showToast('⚠ No hay intervenciones registradas'); return; }
+
+    var hist = getHistory();
+    var snap = {
+      id: Date.now(),
+      fecha: d.fecha,
+      periodo: d.periodo,
+      farmaceutico: d.farmaceutico,
+      total: total,
+      items: {}
+    };
+    d.items.forEach(function(item){ snap.items[item.nombre] = item.cantidad; });
+
+    hist.push(snap);
+    saveHistory(hist);
+    renderLongitudinal();
+    showToast('✓ Registro guardado en el historial');
+  }
+
+  function deleteSnapshot(id) {
+    var hist = getHistory().filter(function(s){ return s.id !== id; });
+    saveHistory(hist);
+    renderLongitudinal();
+  }
+
+  function clearHistory() {
+    if (!confirm('¿Borrar todo el historial longitudinal?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderLongitudinal();
+    showToast('↺ Historial borrado');
+  }
+
+  function renderLongitudinal() {
+    var hist = getHistory();
+    var container = document.getElementById('longit-content');
+
+    if (hist.length === 0) {
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+      container.innerHTML = '<div class="longit-empty"><div class="empty-icon">📊</div><div>Guarda al menos un registro para comenzar el seguimiento</div></div>';
+      return;
+    }
+
+    // Sort by id (chronological)
+    hist.sort(function(a,b){ return a.id - b.id; });
+
+    // Collect all category names
+    var catSet = {};
+    hist.forEach(function(s){ Object.keys(s.items).forEach(function(k){ catSet[k] = true; }); });
+    var cats = Object.keys(catSet);
+
+    // Build labels
+    var labels = hist.map(function(s){ return s.periodo !== '—' ? s.periodo : s.fecha; });
+
+    // History list HTML
+    var listHTML = '<div class="history-list">';
+    hist.forEach(function(s) {
+      var detail = cats.map(function(c){ return (s.items[c]||0) > 0 ? '<b>' + (s.items[c]||0) + '</b> ' + c.split(' ')[0] : ''; }).filter(Boolean).join(' · ');
+      listHTML += '<div class="history-item">' +
+        '<span class="hi-date">' + (s.periodo !== '—' ? s.periodo : s.fecha) + '</span>' +
+        '<span style="flex:1;color:#6b6458">' + (s.farmaceutico !== '—' ? s.farmaceutico : '') + (detail ? ' — ' + detail : '') + '</span>' +
+        '<span class="hi-total">' + s.total + ' interv.</span>' +
+        '<button class="hi-del" onclick="deleteSnapshot(' + s.id + ')" title="Eliminar">×</button>' +
+        '</div>';
+    });
+    listHTML += '</div>';
+
+    // Chart
+    var chartHTML = '<div class="chart-wrap"><canvas id="longit-chart"></canvas></div>';
+
+    container.innerHTML = listHTML + chartHTML;
+
+    // Build datasets
+    var datasets = [];
+
+    // Total line
+    datasets.push({
+      label: 'Total intervenciones',
+      data: hist.map(function(s){ return s.total; }),
+      borderColor: '#2c5f6e',
+      backgroundColor: 'rgba(44,95,110,0.08)',
+      borderWidth: 2.5,
+      pointRadius: 5,
+      pointBackgroundColor: '#2c5f6e',
+      tension: 0.3,
+      fill: true
+    });
+
+    // Per-category lines
+    cats.forEach(function(cat, idx) {
+      var hasData = hist.some(function(s){ return (s.items[cat]||0) > 0; });
+      if (!hasData) return;
+      datasets.push({
+        label: cat,
+        data: hist.map(function(s){ return s.items[cat] || 0; }),
+        borderColor: CHART_COLORS[(idx + 1) % CHART_COLORS.length],
+        backgroundColor: 'transparent',
+        borderWidth: 1.5,
+        pointRadius: 4,
+        pointBackgroundColor: CHART_COLORS[(idx + 1) % CHART_COLORS.length],
+        tension: 0.3,
+        hidden: true
+      });
+    });
+
+    if (chartInstance) chartInstance.destroy();
+    var ctx = document.getElementById('longit-chart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: { labels: labels, datasets: datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              font: { family: 'DM Sans', size: 11 },
+              boxWidth: 12,
+              padding: 14,
+              color: '#1a1a1a'
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1a1a1a',
+            titleFont: { family: 'DM Sans', size: 12 },
+            bodyFont: { family: 'DM Sans', size: 12 },
+            padding: 10,
+            cornerRadius: 8
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(0,0,0,0.05)' },
+            ticks: { font: { family: 'DM Sans', size: 11 }, color: '#6b6458' }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(0,0,0,0.05)' },
+            ticks: { font: { family: 'DM Sans', size: 11 }, color: '#6b6458', stepSize: 1 }
+          }
+        }
+      }
+    });
+  }
+
+  // Render on load
+  renderLongitudinal();
+</script>
+</body>
+</html>
